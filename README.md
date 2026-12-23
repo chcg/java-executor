@@ -1,10 +1,8 @@
 # Java Executor for Notepad++
 
-A lightweight native Notepad++ plugin for compiling and running Java files without leaving the editor.
+> ```A lightweight native Notepad++ plugin for compiling and running Java files without leaving the editor.```
 
-**Author:** [its-xths](https://github.com/its-xths)  
-**Version:** 1.0.2  
-**Platform:** Windows x64
+<img width="1907" height="1068" alt="image" src="https://github.com/user-attachments/assets/4d034023-6f87-471a-888e-241ded73ec16" />
 
 ## Features
 
@@ -135,6 +133,89 @@ The default `jdk_home` is blank. Set it to the JDK root, not its `bin` directory
 - Maven and Gradle project model discovery is not included in v1. Add required dependencies through `extra_classpath`.
 - Java compilation and execution are performed by the configured JDK. Rust is used for the native Notepad++ integration and process management.
 
-## License
+# Contributing to Java Executor
 
+Thanks for your interest in contributing to Java Executor! Whether it's a bug fix, a new feature, or an improvement to the documentation, all contributions are welcome.
+
+## Getting started
+
+You'll need:
+
+- Windows x64
+- [Rust](https://rustup.rs/)
+- Git
+- JDK (with `java` and `javac`)
+
+Clone the repository:
+
+```powershell
+git clone https://github.com/its-xths/java-executor.git
+cd java-executor
+```
+
+Build and test:
+
+```powershell
+.\scripts\build.ps1
+```
+
+You can also run tests separately:
+
+```powershell
+cargo test --locked
+```
+
+## Making changes
+
+Create a separate branch for your work instead of committing directly to `main`.
+
+Suggested naming:
+
+- `feature/console-history`
+- `fix/stdin-focus`
+- `docs/update-readme`
+- `refactor/console`
+
+Keep changes focused and avoid unnecessary dependencies.
+
+## Reporting bugs
+
+Open an issue on [GitHub Issues](https://github.com/its-xths/java-executor/issues) and include:
+
+- What went wrong and how to reproduce it.
+- What you expected to happen.
+- Your Notepad++ and Windows versions.
+- Relevant error messages or screenshots.
+
+For security vulnerabilities, use the private reporting method in `SECURITY.md` instead of opening a public issue.
+
+## Commit messages
+
+Use short, descriptive commit messages:
+
+```text
+feat: add console input history
+fix: resolve stdin focus issue
+docs: update installation guide
+refactor: simplify theme handling
+```
+
+## Pull requests
+
+Before submitting a PR:
+
+1. Make sure the project builds and tests pass.
+2. Test your changes in Notepad++ where applicable.
+3. Push your branch to GitHub.
+4. Open a pull request against `main`.
+5. Explain what changed and how you tested it.
+
+Include screenshots for UI changes when useful.
+
+Thanks for helping make Java Executor better!
+---
+
+Maintained by [its-xths](https://github.com/its-xths) · [Repository](https://github.com/its-xths/java-executor) · [thexths@gmail.com](mailto:thexths@gmail.com)
+
+## License
 MIT. See [LICENSE](LICENSE).
