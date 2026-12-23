@@ -1,0 +1,140 @@
+# Java Executor for Notepad++
+
+A lightweight native Notepad++ plugin for compiling and running Java files without leaving the editor.
+
+**Author:** [its-xths](https://github.com/its-xths)  
+**Version:** 1.0.2  
+**Platform:** Windows x64
+
+## Features
+
+- Compile the active Java document with `javac`.
+- Run the most recently compiled class for the active document.
+- Compile and run in one action.
+- A dockable console that opens at the bottom by default.
+- Automatic light and dark appearance matching Notepad++.
+- Red compiler errors, amber warnings, and green successful-build and program output.
+- Interactive standard input for programs that read from `System.in`.
+- Stop a running Java process.
+- Insert a Java starter template at the editor caret.
+- Use unsaved editor-buffer content when compiling.
+- Configure the JDK, classpath, compiler and JVM options, program arguments, Java release, working directory, and environment variables.
+- Launches `java.exe` and `javac.exe` directly without an intermediate command shell.
+
+## Plugins menu
+
+| Command | Shortcut |
+| --- | --- |
+| Compile | `Shift + F8` |
+| Compile && Run | `Shift + F10` |
+| Run | `Ctrl + Shift + E` |
+| Open Java Console | `Shift + F12` |
+| Open Settings | — |
+| Theme | — |
+| Clear Console | `Ctrl + Shift + X` |
+
+The Theme command cycles through **Follow Notepad++**, **Light**, and **Dark**. Follow Notepad++ is the default.
+
+The console toolbar contains Compile, Compile && Run, Run, Insert Template, Clear, Stop, and Source. The multiline input composer opens at a larger height, automatically receives focus when a Java process starts, and shows a hint explaining how to use stdin. Press Enter to send standard input or Shift+Enter to add a line break. The composer is disabled when no Java process is accepting input. Use Ctrl+mouse wheel over the console or input area to scale the text and composer together. Clear Console is also available with Ctrl+Shift+X. All plugin command shortcuts can be changed under Settings → Shortcut Mapper → Plugin Commands.
+
+## Java templates
+
+Insert Template adds code at the current editor caret.
+
+The default compact template is intended for JDK 25 or newer:
+
+```java
+import java.util.*;
+import java.io.*;
+
+void main() {
+    Solution solution = new Solution();
+    solution.sol();
+}
+
+class Solution {
+    public void sol() {
+    }
+}
+```
+
+For older JDKs, change `template_style` to `traditional` in the settings file. The traditional template uses a regular `public static void main(String[] args)` entry point.
+
+## Requirements
+
+- 64-bit Windows.
+- 64-bit Notepad++ 8.4.3 or newer.
+- A JDK installation containing both `java.exe` and `javac.exe`.
+- For building from source: Rust stable, Visual Studio C++ Build Tools, and a Windows SDK.
+
+The release is x64 only. Separate x86 and ARM64 binaries are not included in v1.0.2.
+
+## Install a release
+
+1. Download `JavaExecutor-v1.0.2-x64.zip` from the [Releases](https://github.com/its-xths/java-executor/releases) page.
+2. Close Notepad++.
+3. Extract `JavaExecutor.dll` into `<Notepad++ directory>\plugins\JavaExecutor\`.
+4. Start Notepad++ and open **Plugins → Java Executor → Open Java Console**.
+
+The release ZIP contains `JavaExecutor.dll` at its root because this is the package layout required by Notepad++ Plugin Admin. The Clear Console command is listed separately in the Plugins menu so Notepad++ can expose its Ctrl+Shift+X default in Shortcut Mapper.
+
+## Build from source
+
+Install Rust with [rustup](https://rustup.rs/) and Visual Studio Build Tools with the **Desktop development with C++** workload. Open PowerShell in the repository directory and run:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass -Force
+.\scripts\build.ps1
+```
+
+The resulting plugin is written to:
+
+```text
+dist\JavaExecutor\JavaExecutor.dll
+```
+
+To install it into a standard Notepad++ installation, close Notepad++ and run:
+
+```powershell
+.\scripts\install.ps1 -NotepadPlusPlusPath "C:\Program Files\Notepad++"
+```
+
+## Settings
+
+Use **Plugins → Java Executor → Open Settings** to open the configuration file in the current Notepad++ instance. The plugin creates the file at:
+
+```text
+%APPDATA%\JavaExecutor\settings.ini
+```
+
+Settings are plain text and can be edited with Notepad++ or another text editor. Changes are read when the next Compile, Run, or Compile && Run action starts.
+
+| Setting | Purpose |
+| --- | --- |
+| `console_theme` | `follow`, `light`, or `dark` |
+| `jdk_home` | Optional JDK root directory; leave blank to use `JAVA_HOME` or `PATH` |
+| `extra_classpath` | Additional JARs or class directories, separated by semicolons |
+| `javac_args` | Extra compiler arguments |
+| `java_args` | JVM arguments, such as heap size or assertions |
+| `program_args` | Arguments passed to the Java program |
+| `release` | Optional `javac --release` value |
+| `working_directory` | Working directory; a relative path is resolved from the source file directory |
+| `environment` | Extra environment variables in `KEY=VALUE;KEY2=VALUE2` form |
+| `template_style` | `compact` or `traditional` |
+| `clear_console` | Clear previous output when a new action starts: `true` or `false` |
+
+The default `jdk_home` is blank. Set it to the JDK root, not its `bin` directory.
+
+## Execution details and current limits
+
+- The active document must be saved as a `.java` file and use UTF-8 encoding.
+- Compile uses the current editor-buffer snapshot, so unsaved edits are included.
+- Run executes the last successful build for the active file. Use Compile && Run to run the current contents.
+- The main class is inferred from the Java filename and an optional package declaration.
+- Each source file uses a separate cache under `%LOCALAPPDATA%\JavaExecutor\cache`.
+- Maven and Gradle project model discovery is not included in v1. Add required dependencies through `extra_classpath`.
+- Java compilation and execution are performed by the configured JDK. Rust is used for the native Notepad++ integration and process management.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

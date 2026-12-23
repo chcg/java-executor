@@ -1,0 +1,7 @@
+/target/
+/dist/
+*.dll
+*.pdb
+.vs/
+.idea/
+/README-MAINTAINER.md

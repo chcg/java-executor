@@ -1,0 +1,22 @@
+[package]
+name = "java-executor"
+version = "1.0.2"
+edition = "2021"
+authors = ["its-xths"]
+license = "MIT"
+description = "Native Java compile and run plugin for Notepad++"
+build = "build.rs"
+
+[lib]
+name = "JavaExecutor"
+crate-type = ["cdylib"]
+
+[build-dependencies]
+winres = "=0.1.12"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
