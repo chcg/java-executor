@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java Executor, a Java plugin for Notepad++</title>
+<meta name="description" content="Compile and run Java from Notepad++. A native x64 plugin with a docked console and standard input.">
+<meta property="og:title" content="Java Executor for Notepad++">
+<meta property="og:description" content="Compile and run Java from Notepad++, with a docked console and standard input.">
+<meta property="og:url" content="https://its-xths.github.io/java-executor/">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231d211c'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='17' fill='%2390e59a' text-anchor='middle'%3EJ%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cascadia+Mono:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f7f8f3; --white:#fff; --ink:#1d211c; --soft:#545b51; --rule:#d5dacd;
+  --green:#22672f; --leaf:#90e59a; --line:#e8f6e4;
+  /* the plugin's own light console colors, from lib.rs */
+  --c-text:#1f2328; --c-muted:#5c646e; --c-ok:#168443; --c-err:#c42b1c; --c-warn:#9c6800;
+  --serif:"Newsreader",Georgia,serif; --mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
+  --gutter:72px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:19px/1.55 var(--serif)}
+a{color:var(--green);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+h1,h2,h3{font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,6.4vw,68px);letter-spacing:-.022em;max-width:15ch}
+h2{font-size:32px;letter-spacing:-.012em;margin-bottom:16px}
+h3{font-size:19px;margin-bottom:8px}
+p{margin:0 0 16px;max-width:62ch}
+code,kbd,pre{font-family:var(--mono);font-size:14px}
+code{overflow-wrap:anywhere}
+
+/* editor gutter: line numbers run down the whole page */
+.gutter{position:absolute;top:0;bottom:0;left:0;width:var(--gutter);overflow:hidden;border-right:1px solid var(--rule);
+  font:12px/28px var(--mono);color:#8b9385;text-align:right;padding-right:12px;white-space:pre;user-select:none}
+.page{position:relative;padding-left:var(--gutter)}
+section{padding:80px clamp(20px,6vw,80px);border-bottom:1px solid var(--rule)}
+.wrap{max-width:1040px}
+
+.btn{display:inline-block;background:var(--ink);color:var(--white);padding:14px 22px;text-decoration:none;font:600 15px var(--mono);border-bottom:4px solid var(--leaf)}
+.btn:hover{background:var(--green)}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;margin-top:32px}
+.fine{font-size:16px;color:var(--soft)}
+
+.hero{padding-top:56px}
+.hero .lede{font-size:23px;margin-top:24px;max-width:48ch}
+figure{margin:56px 0 0}
+figure img{display:block;width:100%;height:auto;border:1px solid var(--ink)}
+figcaption{font-size:16px;font-style:italic;color:var(--soft);margin-top:8px}
+
+/* keys demo */
+.demo{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;margin-top:32px}
+.seg{display:flex;flex-wrap:wrap;margin-bottom:24px}
+.seg button{font:14px var(--mono);padding:8px 12px;background:var(--white);border:1px solid var(--ink);margin:0 -1px -1px 0;cursor:pointer;color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--white)}
+.keys{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+.keys button{all:unset;box-sizing:border-box;display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--rule);cursor:pointer}
+.keys button:hover,.keys button.hit{background:var(--line)}
+.keys button:focus-visible{outline:3px solid var(--green)}
+kbd{border:1px solid #9aa192;border-bottom-width:3px;background:var(--white);padding:2px 7px;font-size:12px;white-space:nowrap}
+.sheet{background:var(--white);border-top:4px solid var(--ink);min-width:0;display:flex;flex-direction:column}
+.sheet header{display:flex;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--rule);font:13px var(--mono);color:var(--c-muted)}
+#log{height:340px;overflow:auto;padding:14px 16px;font:13px/1.7 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--c-text)}
+#log .m{color:var(--c-muted)} #log .ok{color:var(--c-ok)} #log .e{color:var(--c-err)} #log .w{color:var(--c-warn)}
+.stdin{display:flex;gap:8px;padding:12px;border-top:1px solid var(--rule)}
+textarea,input,select{font:14px var(--mono);color:var(--ink);background:var(--white);border:1px solid #9aa192;padding:8px 10px;width:100%;min-width:0;border-radius:0}
+textarea{resize:none}
+.small{font:14px var(--mono);padding:8px 14px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer}
+.small:disabled,textarea:disabled{opacity:.45;cursor:default}
+
+/* settings: dark band */
+.dark{background:var(--ink);color:#eef1e9;--soft:#b6bdb0}
+.dark a{color:var(--leaf)}
+.dark :focus-visible{outline-color:var(--leaf)}
+.build{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;margin-top:32px}
+.field{display:grid;grid-template-columns:180px minmax(0,1fr);gap:4px 16px;align-items:center;margin-bottom:8px}
+.field label{font:14px var(--mono)}
+.field small{grid-column:2;font:italic 15px var(--serif);color:var(--soft);line-height:1.35;margin-bottom:6px}
+.dark input,.dark select{background:#2a2f28;border-color:#545b51;color:#fff}
+.out{position:sticky;top:16px;align-self:start;min-width:0}
+.out h3{margin-top:24px}.out h3:first-child{margin-top:0}
+pre{margin:0;padding:14px 16px;overflow:auto;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.dark pre{border-left:3px solid var(--leaf);background:#141713}
+
+/* templates */
+.split{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:48px;align-items:start}
+.split pre{background:var(--white);border:1px solid var(--rule);counter-reset:n}
+.split pre span{display:block;counter-increment:n;min-height:1.7em;white-space:pre-wrap}
+.split pre span::before{content:counter(n);display:inline-block;width:2.5ch;margin-right:2ch;text-align:right;color:#8b9385;user-select:none}
+
+/* install */
+ol.steps{margin:32px 0;padding:0;list-style:none;counter-reset:s;border-top:1px solid var(--ink)}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:56px minmax(0,1fr);padding:18px 0;border-bottom:1px solid var(--rule)}
+ol.steps li::before{content:counter(s);font-size:32px;line-height:1;color:var(--green)}
+.pathbox{margin-top:10px;max-width:640px}
+.pathbox code{display:block;background:var(--line);padding:10px 12px;margin-top:8px}
+details{margin-top:40px;border-top:1px solid var(--rule);padding-top:16px}
+summary{cursor:pointer;font-weight:600}
+details pre{background:var(--white);border:1px solid var(--rule);margin:12px 0;max-width:640px}
+.limits{columns:2;column-gap:48px;padding-left:20px;font-size:17px;max-width:800px}
+.limits li{break-inside:avoid;margin-bottom:6px}
+
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:32px clamp(20px,6vw,80px);font-size:17px}
+
+@media(max-width:900px){
+  .demo,.build,.split{grid-template-columns:minmax(0,1fr)}
+  .out{position:static}
+}
+@media(max-width:600px){
+  :root{--gutter:0px}
+  .gutter{display:none}
+  body{font-size:18px}
+  section{padding:56px 20px}
+  .field{grid-template-columns:minmax(0,1fr)}
+  .field small{grid-column:1}
+  .limits{columns:1}
+}
+</style>
+</head>
+<body>
+<div class="page">
+<div class="gutter" aria-hidden="true"></div>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <h1>Run your Java program straight from Notepad++</h1>
+    <p class="lede">Java Executor is a plugin I wrote in Rust. It compiles the file you have open, unsaved edits included, and runs it in a console docked under your code.</p>
+    <div class="actions">
+      <a class="btn" href="https://github.com/its-xths/java-executor/releases/download/v1.0.2/JavaExecutor-v1.0.2-x64.zip">Download v1.0.2 (.zip)</a>
+      <a href="https://github.com/its-xths/java-executor">View source code</a>
+      <span class="fine">Windows x64, MIT license</span>
+    </div>
+    <figure>
+      <img id="shot" src="https://private-user-images.githubusercontent.com/104781958/755536672-05b5cdd0-39c5-4921-88b1-e48465a46e69.png?jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3OTgwMzgyMzAsIm5iZiI6MTc5ODAzNzkzMCwicGF0aCI6Ii8xMDQ3ODE5NTgvNzU1NTM2NjcyLTA1YjVjZGQwLTM5YzUtNDkyMS04OGIxLWU0ODQ2NWE0NmU2OS5wbmc_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjYxMjIzJTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI2MTIyM1QxNDU4NTBaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT0zMWRiOGY1NDEwNGJiYTVkYjQzNjg1MTk4NDllMDI4ZWRmMzVhODhhNzNkZDBkNmM2Nzk5Yzg2ZjI0YzI2ZjAxJlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCZyZXNwb25zZS1jb250ZW50LXR5cGU9aW1hZ2UlMkZwbmcifQ.NlWhpL6mVm3644iIOtA6MqTz0Nl7XF_qZnIpJEht_XM" width="1907" height="1068" alt="Screenshot of the Java Executor plugin running inside Notepad++">
+      <figcaption>The plugin inside Notepad++.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="try">
+  <div class="wrap">
+    <h2>Press the shortcut</h2>
+    <p>Pick the state of <code>Hello.java</code>, then use your keyboard or click a command. This is a simulation in your browser: the messages and colors come from the plugin's source, and no Java is executed.</p>
+    <div class="demo">
+      <div>
+        <div class="seg" role="group" aria-label="State of Hello.java">
+          <button data-case="ok" aria-pressed="true">Compiles</button>
+          <button data-case="warn" aria-pressed="false">Has a warning</button>
+          <button data-case="err" aria-pressed="false">Has an error</button>
+          <button data-case="in" aria-pressed="false">Reads input</button>
+        </div>
+        <ul class="keys">
+          <li><button data-cmd="compile">Compile <kbd>Shift + F8</kbd></button></li>
+          <li><button data-cmd="both">Compile &amp;&amp; Run <kbd>Shift + F10</kbd></button></li>
+          <li><button data-cmd="run">Run <kbd>Ctrl + Shift + E</kbd></button></li>
+          <li><button data-cmd="clear">Clear Console <kbd>Ctrl + Shift + X</kbd></button></li>
+        </ul>
+        <p class="fine" style="margin-top:16px">Run uses the last successful build. Try compiling a good file, switching to the error, then pressing Run. In Notepad++ you can remap these under Settings, Shortcut Mapper, Plugin Commands. <kbd>Shift + F12</kbd> opens the console.</p>
+      </div>
+      <div class="sheet">
+        <header><span>Example output</span><span id="status">Ready</span></header>
+        <div id="log" role="log" aria-live="polite"><span class="m">Press Shift + F10 to start.</span></div>
+        <div class="stdin">
+          <textarea id="stdin" rows="2" disabled aria-label="Standard input" placeholder="No program is waiting for input"></textarea>
+          <button class="small" id="send" disabled>Send</button>
+          <button class="small" id="stop" disabled>Stop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="settings" class="dark">
+  <div class="wrap">
+    <h2>See exactly what gets launched</h2>
+    <p>The plugin starts <code>javac.exe</code> and <code>java.exe</code> directly, with no command shell in between. Change a setting and watch the arguments and <code>settings.ini</code> update.</p>
+    <div class="build">
+      <form id="form" onsubmit="return false"></form>
+      <div class="out" aria-live="polite">
+        <h3>Compile</h3><pre id="javac"></pre>
+        <h3>Run</h3><pre id="java"></pre>
+        <h3><code>%APPDATA%\JavaExecutor\settings.ini</code></h3><pre id="ini"></pre>
+        <p class="fine" style="margin-top:12px">Open it from Plugins, Java Executor, Open Settings. Changes apply on the next compile or run.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="template">
+  <div class="wrap split">
+    <div>
+      <h2>Start from a template</h2>
+      <p><strong>Insert Template</strong> drops this at your caret. Compact is for JDK 25 or newer. Use traditional on older JDKs.</p>
+      <div class="seg" role="group" aria-label="Template style">
+        <button data-tpl="compact" aria-pressed="true">compact</button>
+        <button data-tpl="traditional" aria-pressed="false">traditional</button>
+      </div>
+      <button class="small" id="copy">Copy code</button>
+    </div>
+    <pre id="tpl"></pre>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install it in four steps</h2>
+    <p>You need 64-bit Notepad++ 8.4.3 or newer and a JDK that has both <code>java.exe</code> and <code>javac.exe</code>.</p>
+    <ol class="steps">
+      <li><div>Download <code>JavaExecutor-v1.0.2-x64.zip</code>.</div></li>
+      <li><div>Close Notepad++.</div></li>
+      <li><div>Extract <code>JavaExecutor.dll</code> into the plugin folder.
+        <div class="pathbox">
+          <input id="npp" value="C:\Program Files\Notepad++" aria-label="Your Notepad++ folder" spellcheck="false">
+          <code id="dest"></code>
+        </div></div></li>
+      <li><div>Start Notepad++ and open <strong>Plugins → Java Executor → Open Java Console</strong>.</div></li>
+    </ol>
+    <a class="btn" href="https://github.com/its-xths/java-executor/releases/download/v1.0.2/JavaExecutor-v1.0.2-x64.zip">Download v1.0.2 (.zip)</a>
+
+    <h3 style="margin-top:56px">Good to know</h3>
+    <ul class="limits">
+      <li>Files must be saved as <code>.java</code> and use UTF-8.</li>
+      <li>Maven and Gradle projects are not discovered. Add dependencies with <code>extra_classpath</code>.</li>
+      <li>There are no x86 or ARM64 builds in v1.0.2.</li>
+      <li>The main class comes from the filename and the package line.</li>
+    </ul>
+
+    <details>
+      <summary>Build from source instead</summary>
+      <p style="margin-top:12px">Install <a href="https://rustup.rs/">Rust</a> and Visual Studio Build Tools with Desktop development with C++, plus a Windows SDK. Then run this in PowerShell from the repository folder:</p>
+      <pre>Set-ExecutionPolicy -Scope Process Bypass -Force
+.\scripts\build.ps1</pre>
+      <p>The plugin is written to <code>dist\JavaExecutor\JavaExecutor.dll</code>.</p>
+    </details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <span>Developed with love by <a href="https://github.com/its-xths">its-xths</a></span>
+  <span>Built for <a href="https://notepad-plus-plus.org/">Notepad++</a></span>
+</footer>
+</div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+
+// line numbers
+const gutter = $('.gutter');
+const number = () => { const n = Math.ceil($('.page').offsetHeight / 28); gutter.textContent = Array.from({length:n}, (_,i) => i+1).join('\n'); };
+new ResizeObserver(number).observe($('main'));
+
+// screenshot fallback
+$('#shot').addEventListener('error', e => e.target.closest('figure').innerHTML = '<figcaption>The screenshot did not load. <a href="https://github.com/its-xths/java-executor#readme">See it in the README</a>.</figcaption>');
+
+// simulated console
+let state = 'ok', built = null, running = false, busy = false, timers = [];
+const log = $('#log'), input = $('#stdin');
+function say(text, cls) { const d = document.createElement('div'); d.textContent = text; if (cls) d.className = cls; log.append(d); log.scrollTop = log.scrollHeight; }
+const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+const status = t => $('#status').textContent = t;
+function stdin(on) {
+  running = on; input.disabled = $('#send').disabled = $('#stop').disabled = !on;
+  input.placeholder = on ? 'Enter sends, Shift+Enter adds a line' : 'No program is waiting for input';
+  if (on) input.focus({preventScroll:true});
+}
+function finish(ok) { say(ok ? '\n[done] Finished in … ms.' : '\n[failed] Task ended after … ms.', ok ? 'ok' : 'e'); stdin(false); busy = false; status('Ready'); }
+function compile(then) {
+  status('Compiling…'); say('[compile] C:\\Java\\jdk-25\\bin\\javac.exe', 'm');
+  later(600, () => {
+    if (state === 'err') {
+      say("[stderr] Hello.java:3: error: ';' expected\n        System.out.println(\"Hi\")\n                               ^\n1 error", 'e');
+      say('[compile error] javac exited with code Some(1).', 'e'); return finish(false);
+    }
+    if (state === 'warn') say('[stderr] Hello.java:3: warning: [divzero] divide by zero\n        int x = 1 / 0;\n                  ^\n1 warning', 'w');
+    say('[success] Compilation completed in … ms.', 'ok'); built = state; then ? then() : finish(true);
+  });
+}
+function run() {
+  if (!built) { say('[error] No compiled class was found. Use Compile or Compile && Run first.', 'e'); return finish(false); }
+  status('Running…'); say('[run] C:\\Java\\jdk-25\\bin\\java.exe Hello', 'm');
+  stdin(true); status('Running · stdin ready');
+  later(500, () => {
+    if (built === 'in') return say('[stdout] What is your name?', 'ok');
+    if (built === 'warn') { say('[stderr] Exception in thread "main" java.lang.ArithmeticException: / by zero', 'e'); say('[error] Java finished with exit code Some(1).', 'e'); return finish(false); }
+    say('[stdout] Java Executor is ready.', 'ok'); say('[exit] Java finished with code 0.', 'ok'); finish(true);
+  });
+}
+function command(c) {
+  if (c === 'clear') { log.textContent = ''; return; }
+  if (busy) return say('[busy] A Java task is already running. Stop it before starting another.');
+  busy = true; log.textContent = '';
+  say('Java Executor  •  C:\\code\\Hello.java'); say('─'.repeat(32), 'm');
+  if (c === 'compile') compile(); else if (c === 'both') compile(run); else run();
+}
+function send() {
+  if (!running) return;
+  const v = input.value; input.value = '';
+  say('[stdin] ' + (v || '<empty line>'), 'm');
+  if (built === 'in') { say('[stdout] Hello, ' + v + '!', 'ok'); say('[exit] Java finished with code 0.', 'ok'); finish(true); }
+}
+$('#send').onclick = send;
+input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+$('#stop').onclick = () => { timers.forEach(clearTimeout); timers = []; say('[stop] Termination requested.'); say('[error] Java finished with exit code Some(1).', 'e'); finish(false); };
+$$('[data-cmd]').forEach(b => b.onclick = () => command(b.dataset.cmd));
+$$('[data-case]').forEach(b => b.onclick = () => { state = b.dataset.case; $$('[data-case]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+
+// real shortcuts, only while the demo is on screen
+let visible = false;
+new IntersectionObserver(([e]) => visible = e.isIntersecting, {threshold:.25}).observe($('.demo'));
+addEventListener('keydown', e => {
+  if (!visible || e.repeat || e.altKey || e.metaKey) return;
+  let c;
+  if (e.shiftKey && !e.ctrlKey && e.key === 'F8') c = 'compile';
+  else if (e.shiftKey && !e.ctrlKey && e.key === 'F10') c = 'both';
+  else if (e.shiftKey && e.ctrlKey && e.code === 'KeyE') c = 'run';
+  else if (e.shiftKey && e.ctrlKey && e.code === 'KeyX') c = 'clear';
+  if (!c) return;
+  e.preventDefault(); command(c);
+  const b = $(`[data-cmd="${c}"]`); b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 250);
+});
+
+// settings builder
+const fields = [
+  ['jdk_home','','Blank uses JAVA_HOME or PATH'],
+  ['extra_classpath','','JARs or class folders, separated by ;'],
+  ['release','','Value for javac --release'],
+  ['javac_args','-Xlint:all','Extra compiler arguments'],
+  ['java_args','-Xms32m -Xmx512m','JVM arguments'],
+  ['program_args','','Passed to your program'],
+  ['working_directory','','Relative paths start at the source folder'],
+  ['environment','','KEY=VALUE;KEY2=VALUE2'],
+  ['console_theme',['follow','light','dark'],'follow matches Notepad++'],
+  ['template_style',['compact','traditional'],'Which template gets inserted'],
+  ['clear_console',['true','false'],'Clear old output on each action']
+];
+for (const [k, v, hint] of fields) {
+  const row = document.createElement('div'); row.className = 'field';
+  const control = Array.isArray(v)
+    ? `<select id="f-${k}">${v.map(o => `<option>${o}</option>`).join('')}</select>`
+    : `<input id="f-${k}" value="${v}" spellcheck="false">`;
+  row.innerHTML = `<label for="f-${k}">${k}</label>${control}<small>${hint}</small>`;
+  $('#form').append(row);
+}
+const get = k => $('#f-' + k).value.trim();
+const quote = a => /\s/.test(a) ? `"${a}"` : a;
+const split = s => s.match(/(?:[^\s"]+|"[^"]*")+/g) || [];
+function update() {
+  const home = get('jdk_home').replace(/\\+$/,'');
+  const exe = n => home ? quote(`${home}\\bin\\${n}.exe`) : `${n}.exe`;
+  const cp = quote(['<cache>\\classes','<source root>','<source folder>', ...get('extra_classpath').split(';').filter(Boolean)].join(';'));
+  const release = get('release') ? ['--release ' + get('release')] : [];
+  $('#javac').textContent = [exe('javac'),'-encoding UTF-8','-d <cache>\\classes','-classpath ' + cp,'-sourcepath <source root>', ...release, ...split(get('javac_args')),'<cache>\\…\\Hello.java'].join('\n  ');
+  $('#java').textContent = [exe('java'), ...split(get('java_args')),'-cp ' + cp,'Hello', ...split(get('program_args'))].join('\n  ');
+  $('#ini').textContent = ['console_theme','jdk_home','extra_classpath','javac_args','java_args','program_args','release','working_directory','environment','template_style','clear_console'].map(k => `${k}=${get(k)}`).join('\n');
+}
+$('#form').addEventListener('input', e => { update(); if (e.target.id === 'f-template_style') template(e.target.value); });
+update();
+
+// templates, as inserted by the plugin (traditional uses your filename as the class name)
+const tpls = {
+  compact:`import java.util.*;
+import java.io.*;
+
+void main() {
+    Solution solution = new Solution();
+    solution.sol();
+}
+
+class Solution {
+    public void sol() {
+    }
+}`,
+  traditional:`import java.util.*;
+import java.io.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Solution solution = new Solution();
+        solution.sol();
+    }
+
+    static class Solution {
+        public void sol() {
+        }
+    }
+}`};
+let current;
+function template(k) {
+  current = k;
+  $('#tpl').replaceChildren(...tpls[k].split('\n').map(l => { const s = document.createElement('span'); s.textContent = l; return s; }));
+  $$('[data-tpl]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tpl === k));
+  $('#f-template_style').value = k; update();
+}
+$$('[data-tpl]').forEach(b => b.onclick = () => template(b.dataset.tpl));
+template('compact');
+$('#copy').onclick = async e => {
+  try { await navigator.clipboard.writeText(tpls[current]); e.target.textContent = 'Copied'; }
+  catch { e.target.textContent = 'Select the code and copy it'; }
+  setTimeout(() => e.target.textContent = 'Copy code', 1800);
+};
+
+// install path
+const dest = () => $('#dest').textContent = ($('#npp').value.trim().replace(/\\+$/,'') || '<Notepad++ directory>') + '\\plugins\\JavaExecutor\\JavaExecutor.dll';
+$('#npp').addEventListener('input', dest); dest();
+</script>
+</body>
+</html>
